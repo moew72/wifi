@@ -1,0 +1,54 @@
+
+.form-item {
+		margin: 20px;
+		padding: 10px;
+		border-bottom: 1px solid #eee;
+}
+uni-label {
+		display: inline-block;
+		width: 60px;
+		font-weight: bold;
+}
+uni-input, .picker {
+		flex: 1;
+		padding: 8px;
+		border: 1px solid #ddd;
+		border-radius: 4px;
+}
+uni-button {
+		width: 100%;
+		background-color: #007AFF;
+		color: white;
+		border: none;
+		padding: 12px;
+		border-radius: 4px;
+}
+	
+	/* 添加用户信息显示样式 */
+.user-info {
+		margin: 20px;
+		padding: 20px;
+		border: 1px solid #eee;
+		border-radius: 8px;
+		background-color: #f9f9f9;
+}
+.info-item {
+		margin: 15px 0;
+		padding: 10px;
+		border-bottom: 1px solid #eee;
+}
+.info-item uni-label {
+		font-weight: bold;
+		color: #333;
+}
+.info-item uni-text {
+		margin-left: 10px;
+		font-size: 16px;
+		color: #666;
+}
+.uni-btn-v {
+		padding: 0 20px;
+}
+.uni-btn-v uni-button {
+		margin: 10px 0;
+}

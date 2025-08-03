@@ -1,0 +1,24 @@
+
+.friends-list {
+		margin: 20px;
+}
+.friend-item {
+		padding: 15px;
+		border-bottom: 1px solid #eee;
+		display: flex;
+		align-items: center;
+}
+.friend-info {
+		flex: 1;
+}
+.friend-name {
+		font-size: 16px;
+		font-weight: bold;
+		color: #333;
+}
+.friend-position {
+		font-size: 14px;
+		color: #666;
+		margin-top: 5px;
+		display: block;
+}
