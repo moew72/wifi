@@ -74,6 +74,7 @@
       "style": "dark",
       "background": "#F8F8F8"
     },
+    "arguments": "{\"name\":\"\",\"path\":\"\",\"query\":\"\"}",
     "allowsInlineMediaPlayback": true,
     "safearea": {
       "background": "#ffffff",
@@ -119,8 +120,8 @@
           "text": "传输"
         },
         {
-          "pagePath": "pages/tabber/nfc/nfc",
-          "text": "nfc传输"
+          "pagePath": "pages/tabber/test/test",
+          "text": "测试页"
         },
         {
           "pagePath": "pages/tabber/setting/setting",

@@ -33,3 +33,40 @@
 		box-sizing: border-box;
 		min-height: 100px; /* 确保textarea有一定高度 */
 }
+	
+	/* 新增广播按钮样式 */
+.broadcast-section {
+		text-align: center;
+		margin: 20px 0;
+		display: flex;
+		justify-content: center;
+		gap: 10px;
+}
+.broadcast-btn, .server-btn {
+		background-color: #007AFF;
+		color: white;
+		border: none;
+		padding: 12px 24px;
+		border-radius: 6px;
+		font-size: 16px;
+}
+.connection-section {
+		display: flex;
+		flex-direction: column;
+		padding: 15px;
+		gap: 10px;
+}
+.connection-section uni-input {
+		border: 1px solid #ccc;
+		padding: 10px;
+		border-radius: 4px;
+}
+.connection-section uni-button {
+		background-color: #007AFF;
+		color: white;
+		border: none;
+		padding: 12px;
+		border-radius: 6px;
+		font-size: 16px;
+		margin: 5px 0;
+}

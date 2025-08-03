@@ -10,6 +10,10 @@
 				<text class="ip-text" v-if="gatewayIp">主机IP: {{ gatewayIp }}</text>
 				<!-- 添加显示宿主机IP -->
 				<text class="ip-text" v-if="hostIp">局域网宿主机IP: {{ hostIp }}</text>
+				<!-- 添加显示是否为主机 -->
+				<text class="ip-text" :class="isHost ? 'host-true' : 'host-false'">
+					{{ isHost ? '✓ 本设备是局域网主机' : '✗ 本设备不是局域网主机' }}
+				</text>
 			</view>
 			<view class="search-section">
 				<button @click="startSearch" :disabled="searching">{{ searching ? '搜索中...' : '搜索设备' }}</button>
@@ -42,7 +46,14 @@
 	export default {
 		data() {
 			return {
-				devices: [],
+				devices: [
+					// 添加测试项以检验列表是否正常
+					{
+						name: '测试设备',
+						ip: '192.168.1.100',
+						online: true
+					}
+				],
 				searching: false,
 				localIp: '',
 				// 添加局域网IP数据
@@ -51,6 +62,8 @@
 				gatewayIp: '',
 				// 添加宿主机IP数据
 				hostIp: '',
+				// 添加是否为主机的标识
+				isHost: false,
 				userInfo: {
 					name: '',
 					identity: ''
@@ -60,7 +73,14 @@
 		methods: {
 			startSearch() {
 				this.searching = true;
-				this.devices = [];
+				// 保留测试设备，清空其他设备
+				this.devices = [
+					{
+						name: '测试设备',
+						ip: '192.168.1.100',
+						online: true
+					}
+				];
 				
 				// 获取本机IP和用户信息
 				const userInfo = uni.getStorageSync('userInfo') || {};
@@ -118,18 +138,23 @@
 				}
 				//#endif
 				
+				// 判断是否为主机
+				// 新增逻辑：如果localNetworkIp为0.0.0.0，则使用网关IP并标记为主机
+				if (this.localNetworkIp === '0.0.0.0') {
+					this.localNetworkIp = this.gatewayIp;
+					this.isHost = true;
+				} else {
+					// 保留原有的主机判断逻辑
+					this.checkIfHost();
+				}
+				
 				// 使用Android原生API扫描同WiFi下的设备
 				//#ifdef APP-PLUS
 				this.scanWifiDevices();
 				//#endif
 				
-				// 添加测试项以检验列表是否正常
+				// 搜索完成后更新状态
 				setTimeout(() => {
-					this.devices.push({
-						name: '测试设备',
-						ip: '192.168.1.100',
-						online: true
-					});
 					this.searching = false;
 				}, 1000);
 			},
@@ -153,7 +178,13 @@
 			
 			// 添加新的获取WiFi IP函数
 			getWifiIp() {
+				//#ifdef APP-PLUS
 				try {
+					// 使用原生插件获取真实IP
+					const networkPlugin = uni.requireNativePlugin('NetworkPlugin');
+					return networkPlugin.getLocalIpAddress();
+				} catch (e) {
+					// 回退到原有方法
 					const MainActivity = plus.android.runtimeMainActivity()
 					const Context = plus.android.importClass('android.content.Context')
 					plus.android.importClass('android.net.wifi.WifiManager')
@@ -165,10 +196,12 @@
 					const ipAddress = wifiInfo.getIpAddress()
 					const wifiIp = ((ipAddress & 0xff) + '.' + (ipAddress>>8 & 0xff) + '.' + (ipAddress>>16 & 0xff) + '.' + (ipAddress>>24 & 0xff))
 					return wifiIp
-				} catch (e) {
-					console.error('获取WiFi IP失败:', e);
-					return '无法获取';
 				}
+				//#endif
+				
+				//#ifndef APP-PLUS
+				return '127.0.0.1';
+				//#endif
 			},
 			getGatewayIp() {
 				try {
@@ -205,83 +238,121 @@
 			// 添加获取宿主机IP的方法
 			getHostIp() {
 				try {
-					const NetworkInterface = plus.android.importClass("java.net.NetworkInterface");
-					const InetAddress = plus.android.importClass("java.net.InetAddress");
-					
-					// 使用正确的API获取网络接口列表
-					const interfaces = NetworkInterface.getNetworkInterfaces();
-					
-					// 检查interfaces是否为Enumeration类型
-					if (interfaces && typeof interfaces.hasMoreElements === 'function') {
-						while (interfaces.hasMoreElements()) {
-							const networkInterface = interfaces.nextElement();
-							const addresses = networkInterface.getInetAddresses();
-							
-							// 同样检查addresses是否为Enumeration类型
-							if (addresses && typeof addresses.hasMoreElements === 'function') {
-								while (addresses.hasMoreElements()) {
-									const address = addresses.nextElement();
-									if (!address.isLoopbackAddress() && !address.isLinkLocalAddress() && address.isSiteLocalAddress()) {
-										// 返回第一个非回环、非链路本地地址
-										const ipHostAddress = address.getHostAddress();
-										return ipHostAddress;
-									}
-								}
-							}
-						}
-					} else {
-						// 如果getNetworkInterfaces()返回的是其他类型（如Java数组或Iterable）
-						// 我们尝试使用不同的方法
-						const Collections = plus.android.importClass("java.util.Collections");
-						const List = plus.android.importClass("java.util.List");
+					// 使用原生插件获取真实IP
+					const networkPlugin = uni.requireNativePlugin('NetworkPlugin');
+					return networkPlugin.getLocalIpAddress();
+				} catch (e) {
+					// 回退到原有方法
+					try {
+						const NetworkInterface = plus.android.importClass("java.net.NetworkInterface");
+						const InetAddress = plus.android.importClass("java.net.InetAddress");
 						
-						let interfaceList = null;
-						if (interfaces instanceof List) {
-							interfaceList = interfaces;
-						} else {
-							// 尝试通过Collections.list()转换为List
-							try {
-								interfaceList = Collections.list(interfaces);
-							} catch (e) {
-								console.log("无法转换为List:", e);
-							}
-						}
+						// 使用正确的API获取网络接口列表
+						const interfaces = NetworkInterface.getNetworkInterfaces();
 						
-						if (interfaceList) {
-							for (let i = 0; i < interfaceList.size(); i++) {
-								const networkInterface = interfaceList.get(i);
+						// 检查interfaces是否为Enumeration类型
+						if (interfaces && typeof interfaces.hasMoreElements === 'function') {
+							while (interfaces.hasMoreElements()) {
+								const networkInterface = interfaces.nextElement();
 								const addresses = networkInterface.getInetAddresses();
 								
+								// 同样检查addresses是否为Enumeration类型
 								if (addresses && typeof addresses.hasMoreElements === 'function') {
 									while (addresses.hasMoreElements()) {
 										const address = addresses.nextElement();
 										if (!address.isLoopbackAddress() && !address.isLinkLocalAddress() && address.isSiteLocalAddress()) {
+											// 返回第一个非回环、非链路本地地址
 											const ipHostAddress = address.getHostAddress();
 											return ipHostAddress;
 										}
 									}
-								} else if (addresses) {
-									// 如果addresses不是Enumeration，尝试其他方式
-									try {
-										const addressList = Collections.list(addresses);
-										for (let j = 0; j < addressList.size(); j++) {
-											const address = addressList.get(j);
+								}
+							}
+						} else {
+							// 如果getNetworkInterfaces()返回的是其他类型（如Java数组或Iterable）
+							// 我们尝试使用不同的方法
+							const Collections = plus.android.importClass("java.util.Collections");
+							const List = plus.android.importClass("java.util.List");
+							
+							let interfaceList = null;
+							if (interfaces instanceof List) {
+								interfaceList = interfaces;
+							} else {
+								// 尝试通过Collections.list()转换为List
+								try {
+									interfaceList = Collections.list(interfaces);
+								} catch (e) {
+									console.log("无法转换为List:", e);
+								}
+							}
+							
+							if (interfaceList) {
+								for (let i = 0; i < interfaceList.size(); i++) {
+									const networkInterface = interfaceList.get(i);
+									const addresses = networkInterface.getInetAddresses();
+									
+									if (addresses && typeof addresses.hasMoreElements === 'function') {
+										while (addresses.hasMoreElements()) {
+											const address = addresses.nextElement();
 											if (!address.isLoopbackAddress() && !address.isLinkLocalAddress() && address.isSiteLocalAddress()) {
 												const ipHostAddress = address.getHostAddress();
 												return ipHostAddress;
 											}
 										}
-									} catch (addrErr) {
-										console.log("处理地址列表时出错:", addrErr);
+									} else if (addresses) {
+										// 如果addresses不是Enumeration，尝试其他方式
+										try {
+											const addressList = Collections.list(addresses);
+											for (let j = 0; j < addressList.size(); j++) {
+												const address = addressList.get(j);
+												if (!address.isLoopbackAddress() && !address.isLinkLocalAddress() && address.isSiteLocalAddress()) {
+													const ipHostAddress = address.getHostAddress();
+													return ipHostAddress;
+												}
+											}
+										} catch (addrErr) {
+											console.log("处理地址列表时出错:", addrErr);
+										}
 									}
 								}
 							}
 						}
+						return '无法获取';
+					} catch (e) {
+						console.error('获取宿主机IP失败:', e);
+						return '无法获取';
 					}
-					return '无法获取';
+				}
+			},
+			
+			// 添加判断是否为主机的方法
+			checkIfHost() {
+				try {
+					// 如果本机IP与网关IP相同，则为主机
+					if (this.localNetworkIp && this.gatewayIp && 
+						this.localNetworkIp === this.gatewayIp) {
+						this.isHost = true;
+					} else {
+						this.isHost = false;
+					}
+					
+					// 如果没有网关IP，则通过其他方式判断
+					if (!this.gatewayIp || this.gatewayIp === '无法获取') {
+						// 检查本机IP是否为常见的网关地址
+						const commonGatewayIps = [
+							'192.168.1.1',
+							'192.168.0.1',
+							'10.0.0.1',
+							'172.16.0.1'
+						];
+						
+						if (this.localNetworkIp && commonGatewayIps.includes(this.localNetworkIp)) {
+							this.isHost = true;
+						}
+					}
 				} catch (e) {
-					console.error('获取宿主机IP失败:', e);
-					return '无法获取';
+					console.error('判断主机状态失败:', e);
+					this.isHost = false;
 				}
 			},
 			
@@ -306,7 +377,6 @@
 					
 					// 获取扫描结果
 					const scanResults = wifiManager.getScanResults();
-					this.devices = [];
 					
 					// 处理扫描结果
 					for (let i = 0; i < scanResults.size(); i++) {
@@ -319,13 +389,8 @@
 						});
 					}
 					
-					// 如果需要获取IP地址，需要使用其他方法如ARP表查询
-					// 这里简化处理，只显示扫描到的WiFi设备
-					// this.searching = false; 移动到测试项添加之后
-					
 				} catch (e) {
 					console.error('扫描WiFi设备失败:', e);
-					// this.searching = false; 移动到测试项添加之后
 				}
 			}
 		}
@@ -359,6 +424,15 @@
 		margin: 5px 0;
 		font-size: 14px;
 		color: #666;
+	}
+	
+	.host-true {
+		color: #4caf50 !important;
+		font-weight: bold;
+	}
+	
+	.host-false {
+		color: #f44336 !important;
 	}
 	
 	.search-section button {

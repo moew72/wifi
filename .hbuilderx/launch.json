@@ -4,6 +4,12 @@
         {
             "openVueDevtools" : true,
             "type" : "uni-app:h5"
+        },
+        {
+            "customPlaygroundType" : "device",
+            "packageName" : "",
+            "playground" : "standard",
+            "type" : "uni-app:app-android"
         }
     ]
 }
